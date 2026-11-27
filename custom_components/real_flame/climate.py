@@ -38,7 +38,11 @@ class RealFlameClimate(CoordinatorEntity[RealFlameCoordinator], ClimateEntity):
     _attr_has_entity_name = True
     _attr_name = None
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
-    _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
+    _attr_supported_features = (
+        ClimateEntityFeature.TARGET_TEMPERATURE
+        | ClimateEntityFeature.TURN_ON
+        | ClimateEntityFeature.TURN_OFF
+    )
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
     _attr_min_temp = TEMP_MIN
     _attr_max_temp = TEMP_MAX
@@ -105,3 +109,9 @@ class RealFlameClimate(CoordinatorEntity[RealFlameCoordinator], ClimateEntity):
             await self.coordinator.async_apply_control(MODE_OFF, temp, flame)
         elif hvac_mode == HVACMode.HEAT:
             await self.coordinator.async_apply_control(MODE_MANUAL_TEMP, temp, flame)
+
+    async def async_turn_on(self) -> None:
+        await self.async_set_hvac_mode(HVACMode.HEAT)
+
+    async def async_turn_off(self) -> None:
+        await self.async_set_hvac_mode(HVACMode.OFF)
