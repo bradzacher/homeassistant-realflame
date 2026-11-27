@@ -11,6 +11,7 @@ from .const import (
     CMD_STATUS,
     FLAME_MAX,
     FLAME_MIN,
+    MODE_EX_MANAGED,
     MODE_LABELS,
     MODE_OFF,
     TEMP_MAX,
@@ -43,12 +44,31 @@ class FireplaceStatus:
         return MODE_LABELS.get(self.op_state, f"unknown_{self.op_state}")
 
     @property
-    def is_off(self) -> bool:
-        return self.op_state == MODE_OFF
-
-    @property
     def burner_active(self) -> bool:
         return self.current_flame > 0 or self.state == 1
+
+    @property
+    def is_off(self) -> bool:
+        """Off, or idle under "external" management (op_state 3 with no flame).
+
+        The module reports op_state 3 ("external") when nothing is running and the
+        last command didn't come from this integration/app, so treat it as off
+        unless the burner is actually lit.
+        """
+        if self.op_state == MODE_OFF:
+            return True
+        return self.op_state == MODE_EX_MANAGED and not self.burner_active
+
+    @property
+    def is_on(self) -> bool:
+        return not self.is_off
+
+    @property
+    def valid_setpoint(self) -> int | None:
+        """temp_setting if it is a real setpoint; idle frames carry junk (e.g. 163)."""
+        if TEMP_MIN <= self.temp_setting <= TEMP_MAX:
+            return self.temp_setting
+        return None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -70,6 +90,7 @@ class FireplaceStatus:
             "led_b": self.led_b,
             "burner_active": self.burner_active,
             "is_off": self.is_off,
+            "valid_setpoint": self.valid_setpoint,
         }
 
 

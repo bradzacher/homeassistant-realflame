@@ -54,6 +54,8 @@ class RealFlameModeSelect(CoordinatorEntity[RealFlameCoordinator], SelectEntity)
         st = self.coordinator.status
         if not st:
             return None
+        if st.is_off:
+            return "off"  # includes idle "external"
         if st.op_state in LABEL_BY_MODE:
             return LABEL_BY_MODE[st.op_state]
         # Map external → show as its label but not in write list; surface via sensor
@@ -63,6 +65,6 @@ class RealFlameModeSelect(CoordinatorEntity[RealFlameCoordinator], SelectEntity)
         if option not in SELECTABLE:
             raise ValueError(f"Unsupported mode option: {option}")
         st = self.coordinator.status
-        temp = st.temp_setting if st else 20
+        temp = self.coordinator.command_setpoint
         flame = max(1, st.flame_setting if st else 1)
         await self.coordinator.async_apply_control(SELECTABLE[option], temp, flame)

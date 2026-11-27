@@ -67,8 +67,8 @@ class RealFlameClimate(CoordinatorEntity[RealFlameCoordinator], ClimateEntity):
 
     @property
     def target_temperature(self) -> float | None:
-        st = self.coordinator.status
-        return float(st.temp_setting) if st else None
+        sp = self.coordinator.setpoint
+        return float(sp) if sp is not None else None
 
     @property
     def hvac_mode(self) -> HVACMode:
@@ -92,14 +92,14 @@ class RealFlameClimate(CoordinatorEntity[RealFlameCoordinator], ClimateEntity):
             return
         st = self.coordinator.status
         flame = st.flame_setting if st else 1
-        mode = MODE_OFF if (st and st.is_off) else MODE_MANUAL_TEMP
-        if mode == MODE_OFF:
-            mode = MODE_MANUAL_TEMP
-        await self.coordinator.async_apply_control(mode, int(temp), max(1, flame))
+        # Setting a temperature always runs manual-temperature mode (turns it on).
+        await self.coordinator.async_apply_control(
+            MODE_MANUAL_TEMP, int(temp), max(1, flame)
+        )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         st = self.coordinator.status
-        temp = st.temp_setting if st else 20
+        temp = self.coordinator.command_setpoint
         flame = max(1, st.flame_setting if st else 1)
         if hvac_mode == HVACMode.OFF:
             await self.coordinator.async_apply_control(MODE_OFF, temp, flame)

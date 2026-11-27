@@ -62,7 +62,9 @@ def test_parse_live_status():
     assert st.wifi_modv_comms == 1
     assert st.led_r == 0
     assert not st.burner_active
-    assert not st.is_off
+    assert st.is_off  # idle "external" with no flame is off
+    assert not st.is_on
+    assert st.valid_setpoint == 20
 
 
 def test_parse_from_capture_file():
@@ -73,6 +75,8 @@ def test_parse_from_capture_file():
         assert st.temp_setting == 20
         assert st.temp_reading == 22
         assert st.op_state == 3
+        assert st.is_off
+        assert st.valid_setpoint == 20
 
 
 def test_parse_rejects_garbage():
@@ -144,6 +148,9 @@ def test_parse_on_manual_temp_live():
     assert st.mode_name == "manual_temperature"
     assert st.current_flame == 0  # room 22 > setpoint 20
     assert st.temp_reading == 22
+    assert not st.is_off
+    assert st.is_on
+    assert st.valid_setpoint == 20
 
 
 def test_thursday_day_field_matches_live():
@@ -169,3 +176,21 @@ def test_no_fan_binary_sensor():
     src = (PKG / "binary_sensor.py").read_text()
     assert "RealFlameFan" not in src
     assert "RealFlameBurner" in src
+
+def test_idle_external_junk_setpoint_ignored():
+    # Idle frames can carry junk temp_setting (e.g. 163) outside 10–35
+    raw = "MWIL11,A3,01,D1B4B025,16,00,03,00,01,0E,0E,01,00,00,00,"
+    st = parse_status(raw)
+    assert st.temp_setting == 163
+    assert st.valid_setpoint is None
+    assert st.is_off
+    assert not st.is_on
+
+
+def test_external_with_burner_is_on():
+    # Lit burner under "external" management still counts as on
+    st = parse_status("MWIL11,14,01,D1B4B025,16,01,03,01,00,0E,0E,01,00,00,00,")
+    assert st.op_state == 3
+    assert st.burner_active
+    assert not st.is_off
+    assert st.is_on

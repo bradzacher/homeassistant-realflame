@@ -53,7 +53,7 @@ class RealFlameFlameNumber(CoordinatorEntity[RealFlameCoordinator], NumberEntity
 
     async def async_set_native_value(self, value: float) -> None:
         st = self.coordinator.status
-        temp = st.temp_setting if st else 20
+        temp = self.coordinator.command_setpoint
         mode = MODE_MANUAL_FLAME
         if st and st.is_off:
             # Changing flame while off keeps off unless user turns on via climate/select
